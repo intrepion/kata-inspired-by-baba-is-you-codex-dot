@@ -13,6 +13,9 @@ test('saves reject invalid levels and moves and tolerate unavailable persistence
  for(const p of [{...good,level:9},{...good,completed:[-1]},{...good,moves:['X']}]){
   value=JSON.stringify(p);a.deepEqual(loadProgress(),{level:0,completed:[],moves:[]});
  }
+ // No persisted save uses the same safe entry as a rejected payload.
+ value=null;a.deepEqual(loadProgress(),{level:0,completed:[],moves:[]});
+
  value='{';a.equal(loadProgress().level,0);
  a.equal(saveProgress(good),true);a.deepEqual(loadProgress(),good);
  fail=true;a.equal(saveProgress(good),false);
@@ -54,4 +57,18 @@ test('the puzzle UI plays a full solution, supports undo and saves chapter navig
  delegated('level','8');a.equal(el('title').textContent,levels[8].title);
  el('next').click();a.equal(written.level,0);
  press(' ');press('r');a.deepEqual(written.moves,[]);
+ // Complete the full campaign via the UI, including a replay of the already-completed first garden.
+ for(let i=0;i<solutions.length;i++){
+  delegated('level',String(i));
+  for(const d of solutions[i])press(arrows[d]);
+  a.equal(el('completion').hidden,false,levels[i].title);
+ }
+ a.deepEqual(written.completed,[0,1,2,3,4,5,6,7,8]);
+ a.match(el('win-copy').textContent,/All nine lights are awake/);
+ a.equal(press('r',win,{metaKey:true}),false);
+ a.equal(press('z',win,{altKey:true}),false);
+ const unchanged=JSON.stringify(written);
+ a.equal(press('x'),false);
+ a.equal(JSON.stringify(written),unchanged);
+
 });
