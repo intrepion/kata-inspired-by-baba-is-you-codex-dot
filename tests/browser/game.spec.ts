@@ -27,3 +27,15 @@ test('mobile controls complete first garden without horizontal overflow',async({
 test('malformed saves recover and hints remain available',async({page})=>{
  await page.goto('/');await page.evaluate(()=>localStorage.setItem('axiom-garden-v1','{"level":999,"moves":[]}'));await page.reload();await expect(page.locator('#title')).toHaveText('First light');await page.getByRole('button',{name:'Field hint'}).click();await expect(page.getByRole('status')).toContainText('Push WIN upward');
 });
+
+test('undo restores control after the moth enters a defeat tile',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('navigation',{name:'Gardens'}).getByRole('button',{name:/Unlearn the flame/}).click();
+ for(let i=0;i<8;i++)await page.keyboard.press('ArrowRight');
+ await expect(page.getByRole('status')).toContainText('No YOU remains');
+ await expect(page.locator('#board .controlled')).toHaveCount(0);
+ await expect(page.locator('#completion')).toBeHidden();
+ await page.keyboard.press('z');
+ await expect(page.getByRole('status')).not.toContainText('No YOU remains');
+ await expect(page.locator('#board .controlled')).toHaveCount(1);
+});
