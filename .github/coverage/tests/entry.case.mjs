@@ -42,6 +42,9 @@ test('the puzzle UI plays a full solution, supports undo and saves chapter navig
  a.match(el('board').innerHTML,/role="gridcell"/);
  a.equal((nav.innerHTML.match(/data-level=/g)||[]).length,9);
  a.equal(el('undo').disabled,true);
+ const initial=JSON.stringify(written);
+ a.equal(press('z'),true);
+ a.equal(JSON.stringify(written),initial);
  el('hint').click();a.equal(el('message').textContent,levels[0].hint);
  a.equal(press(' ',el('hint')),false);a.equal(press('r',win,{ctrlKey:true}),false);
  blocked=true;delegated('dir','.');a.match(el('message').textContent,/could not save/);
@@ -50,7 +53,8 @@ test('the puzzle UI plays a full solution, supports undo and saves chapter navig
  for(const d of solutions[0])a.equal(press(arrows[d]),true);
  a.equal(el('completion').hidden,false);a.deepEqual(written.completed,[0]);
  const turns=el('turns').textContent;
- press(' ');a.equal(el('turns').textContent,turns);
+ a.equal(press('ArrowUp'),true);
+ a.equal(el('turns').textContent,turns);
  el('undo').click();a.equal(el('completion').hidden,true);
  press(arrows[solutions[0].at(-1)]);a.equal(el('completion').hidden,false);
  el('next').click();a.equal(written.level,1);a.deepEqual(written.moves,[]);
@@ -71,4 +75,11 @@ test('the puzzle UI plays a full solution, supports undo and saves chapter navig
  a.equal(press('x'),false);
  a.equal(JSON.stringify(written),unchanged);
 
+ delegated('level','5');
+ for(let i=0;i<8;i++)press('ArrowRight');
+ a.match(el('message').textContent,/No YOU remains/);
+ a.equal(el('completion').hidden,true);
+ press('z');
+ a.doesNotMatch(el('message').textContent,/No YOU remains/);
+ a.match(el('board').innerHTML,/controlled/);
 });

@@ -57,3 +57,37 @@ it('a SINK-consumed WIN word cannot win with a stale rule',()=>{
  const g=createGame(board([...rule('MOTH','YOU'),...rule('BEACON','WIN',1),...rule('POND','SINK',2),{id:40,noun:'MOTH',x:5,y:5},{id:41,noun:'BEACON',x:5,y:5},{id:42,noun:'POND',x:2,y:1}]));
  const n=turn(g,'.');expect(n.won).toBe(false);expect(parseRules(n.entities)).not.toContainEqual({subject:'BEACON',predicate:'WIN'});expect(undo(n)).toEqual(g);
 });
+
+it('ignores malformed stacked word alternatives and an AND with no following subject', () => {
+ const words = [
+  w('MOTH',1,1,1), w('AND',1,1,2), w('IS',2,1,3), w('YOU',3,1,4),
+  w('SEED',1,4,5), w('AND',2,4,6),
+ ];
+ expect(parseRules(words)).toEqual([{subject:'MOTH',predicate:'YOU'}]);
+});
+
+it('undo on an empty history is an identity operation', () => {
+ const game = createGame(board(rule('MOTH','YOU')));
+ expect(undo(game)).toBe(game);
+});
+
+it('plans a shared downstream crate once even when two stacked crates push it', () => {
+ const game = createGame(board([
+  ...rule('MOTH','YOU'), ...rule('CRATE','PUSH',1),
+  {id:40,noun:'MOTH',x:3,y:6}, {id:41,noun:'CRATE',x:4,y:6},
+  {id:42,noun:'CRATE',x:4,y:6}, {id:43,noun:'CRATE',x:5,y:6},
+ ]));
+ const next = turn(game,'R');
+ expect(next.entities.filter(e=>!e.word).map(e=>[e.id,e.x])).toEqual([[40,4],[41,5],[42,5],[43,6]]);
+ expect(undo(next)).toEqual(game);
+});
+
+it('does not push a controlled moth a second time through another actor’s crate chain', () => {
+ const game = createGame(board([
+  ...rule('MOTH','YOU'), ...rule('MOTH','PUSH',1), ...rule('CRATE','PUSH',2),
+  {id:40,noun:'MOTH',x:3,y:6}, {id:41,noun:'MOTH',x:4,y:6},
+  {id:42,noun:'CRATE',x:4,y:6},
+ ]));
+ const next = turn(game,'R');
+ expect(next.entities.filter(e=>!e.word).map(e=>[e.id,e.x])).toEqual([[40,4],[41,5],[42,5]]);
+});
